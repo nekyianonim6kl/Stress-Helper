@@ -1,0 +1,6 @@
+{
+  "name": "FeelBetter AI",
+  "description": "AI emotional support companion powered by Gemini with boy/girl bot personas, facial expression cues, voice interaction in 8 languages, mood diary, and anti-stress center.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

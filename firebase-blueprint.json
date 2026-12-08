@@ -1,0 +1,73 @@
+{
+  "entities": {
+    "MoodEntry": {
+      "title": "MoodEntry",
+      "description": "User mood check-in record synced optionally per authenticated user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Authenticated Firebase UID" },
+        "moodKey": {
+          "type": "string",
+          "enum": ["GREAT", "GOOD", "OKAY", "SAD", "TIRED", "TENSE", "ANXIOUS", "UNSURE"]
+        },
+        "note": { "type": "string", "description": "Optional user reflection note" },
+        "facialCue": { "type": "string", "description": "Optional approximate expression cue" },
+        "dayKey": { "type": "string", "description": "Local date string YYYY-MM-DD" },
+        "localCreatedMillis": { "type": "integer", "description": "Local creation epoch millis" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "ServerTimestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "ServerTimestamp" }
+      },
+      "required": ["userId", "moodKey", "note", "dayKey", "localCreatedMillis", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "AI companion chat message synced optionally per user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "sender": { "type": "string", "enum": ["user", "model"] },
+        "text": { "type": "string" },
+        "languageCode": { "type": "string" },
+        "botPersona": { "type": "string", "enum": ["boy", "girl"] },
+        "crisisFlag": { "type": "boolean" },
+        "localCreatedMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "sender", "text", "languageCode", "botPersona", "crisisFlag", "localCreatedMillis", "createdAt", "updatedAt"]
+    },
+    "UserPreferencesDoc": {
+      "title": "UserPreferencesDoc",
+      "description": "User profile preferences synced optionally.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "nickname": { "type": "string" },
+        "languageCode": { "type": "string" },
+        "botPersona": { "type": "string", "enum": ["boy", "girl"] },
+        "darkTheme": { "type": "boolean" },
+        "voiceRate": { "type": "number" },
+        "voiceProfile": { "type": "string" },
+        "cameraEnabled": { "type": "boolean" },
+        "micEnabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "nickname", "languageCode", "botPersona", "darkTheme", "voiceRate", "voiceProfile", "cameraEnabled", "micEnabled", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/moodEntries/{entryId}": {
+      "schema": { "$ref": "#/entities/MoodEntry" },
+      "description": "Private user mood check-ins"
+    },
+    "/users/{userId}/chatMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Private user AI chat history"
+    },
+    "/users/{userId}/preferences/{prefId}": {
+      "schema": { "$ref": "#/entities/UserPreferencesDoc" },
+      "description": "Private user settings document"
+    }
+  }
+}

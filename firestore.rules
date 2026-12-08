@@ -1,0 +1,111 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidMoodEntry(data, userId) {
+      return data.userId == userId &&
+        data.moodKey in ['GREAT', 'GOOD', 'OKAY', 'SAD', 'TIRED', 'TENSE', 'ANXIOUS', 'UNSURE'] &&
+        data.note is string && data.note.size() <= 1000 &&
+        (!('facialCue' in data) || (data.facialCue is string && data.facialCue.size() <= 64)) &&
+        data.dayKey is string && data.dayKey.size() >= 8 && data.dayKey.size() <= 16 &&
+        data.localCreatedMillis is int && data.localCreatedMillis >= 0 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidChatMessage(data, userId) {
+      return data.userId == userId &&
+        data.sender in ['user', 'model'] &&
+        data.text is string && data.text.size() >= 1 && data.text.size() <= 6000 &&
+        data.languageCode is string && data.languageCode.size() >= 2 && data.languageCode.size() <= 12 &&
+        data.botPersona in ['boy', 'girl'] &&
+        data.crisisFlag is bool &&
+        data.localCreatedMillis is int && data.localCreatedMillis >= 0 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPreferences(data, userId) {
+      return data.userId == userId &&
+        data.nickname is string && data.nickname.size() <= 40 &&
+        data.languageCode is string && data.languageCode.size() >= 2 && data.languageCode.size() <= 12 &&
+        data.botPersona in ['boy', 'girl'] &&
+        data.darkTheme is bool &&
+        data.voiceRate is number && data.voiceRate >= 0.5 && data.voiceRate <= 2.0 &&
+        data.voiceProfile is string && data.voiceProfile.size() <= 64 &&
+        data.cameraEnabled is bool &&
+        data.micEnabled is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/moodEntries/{entryId} {
+      allow get: if isOwner(userId) && isValidId(entryId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+        isValidId(entryId) &&
+        incoming().keys().hasAll(['userId', 'moodKey', 'note', 'dayKey', 'localCreatedMillis', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'moodKey', 'note', 'facialCue', 'dayKey', 'localCreatedMillis', 'createdAt', 'updatedAt']) &&
+        isValidMoodEntry(incoming(), userId);
+      allow update: if isOwner(userId) &&
+        isValidId(entryId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        isValidMoodEntry(incoming(), userId) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['moodKey', 'note', 'facialCue', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(entryId);
+    }
+
+    match /users/{userId}/chatMessages/{messageId} {
+      allow get: if isOwner(userId) && isValidId(messageId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+        isValidId(messageId) &&
+        incoming().keys().hasAll(['userId', 'sender', 'text', 'languageCode', 'botPersona', 'crisisFlag', 'localCreatedMillis', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'sender', 'text', 'languageCode', 'botPersona', 'crisisFlag', 'localCreatedMillis', 'createdAt', 'updatedAt']) &&
+        isValidChatMessage(incoming(), userId);
+      allow update: if false;
+      allow delete: if isOwner(userId) && isValidId(messageId);
+    }
+
+    match /users/{userId}/preferences/{prefId} {
+      allow get: if isOwner(userId) && isValidId(prefId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+        isValidId(prefId) &&
+        incoming().keys().hasAll(['userId', 'nickname', 'languageCode', 'botPersona', 'darkTheme', 'voiceRate', 'voiceProfile', 'cameraEnabled', 'micEnabled', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'nickname', 'languageCode', 'botPersona', 'darkTheme', 'voiceRate', 'voiceProfile', 'cameraEnabled', 'micEnabled', 'createdAt', 'updatedAt']) &&
+        isValidPreferences(incoming(), userId);
+      allow update: if isOwner(userId) &&
+        isValidId(prefId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        isValidPreferences(incoming(), userId) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['nickname', 'languageCode', 'botPersona', 'darkTheme', 'voiceRate', 'voiceProfile', 'cameraEnabled', 'micEnabled', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(prefId);
+    }
+  }
+}
